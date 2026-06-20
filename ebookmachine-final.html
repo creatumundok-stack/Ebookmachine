@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EbookMachine PRO</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#f5f5f5;color:#0a0a0a;font-family:'Inter',sans-serif;font-size:15px;}
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-thumb{background:#ccc;border-radius:4px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* HEADER */
+.header{background:#fff;border-bottom:2px solid #FF6A00;padding:0 24px;height:58px;display:flex;align-items:center;gap:12;position:sticky;top:0;z-index:999;box-shadow:0 2px 8px rgba(0,0,0,.08);}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:4px;color:#FF6A00;}
+.logo b{color:#0a0a0a;}
+.badge{font-size:9px;font-weight:700;padding:2px 8px;background:#FF6A00;color:#fff;border-radius:20px;margin-left:8px;letter-spacing:1px;}
+.main-tabs{margin-left:auto;display:flex;gap:4px;}
+.main-tab{padding:7px 20px;border:2px solid #ddd;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;background:#fff;color:#555;transition:.2s;}
+.main-tab.active{background:#FF6A00;border-color:#FF6A00;color:#fff;}
+
+/* STATUS BAR */
+.status-bar{background:#f0fff4;border-bottom:1px solid #a5d6a7;padding:8px 24px;font-size:12px;color:#2e7d32;font-weight:600;}
+
+/* TABS */
+.tab{display:none;}.tab.active{display:block;}
+
+/* STEP RAIL */
+.step-rail{display:flex;overflow-x:auto;border-bottom:2px solid #eee;background:#fafafa;}
+.step-btn{display:flex;align-items:center;gap:8px;padding:14px 20px;border:none;background:transparent;cursor:pointer;font-size:13px;font-weight:500;color:#999;border-bottom:2px solid transparent;margin-bottom:-2px;white-space:nowrap;font-family:'Inter',sans-serif;}
+.step-btn.active{color:#FF6A00;border-bottom-color:#FF6A00;}
+.step-btn.done{color:#2e7d32;}
+.step-num{width:22px;height:22px;border-radius:50%;background:#e8e8e8;color:#666;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.step-btn.active .step-num{background:#FF6A00;color:#fff;}
+.step-btn.done .step-num{background:#e8f5e9;color:#2e7d32;}
+
+/* PANELS */
+.step-panels{max-width:820px;margin:0 auto;padding:36px 24px 80px;}
+.step-panel{display:none;}.step-panel.active{display:block;}
+.panel-tag{font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#FF6A00;margin-bottom:8px;}
+.panel-title{font-family:'Bebas Neue',sans-serif;font-size:40px;letter-spacing:2px;color:#0a0a0a;line-height:1;margin-bottom:10px;}
+.panel-desc{font-size:14px;color:#555;line-height:1.7;margin-bottom:24px;}
+
+/* FIELDS */
+.field{margin-bottom:16px;}
+.field label{display:block;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#555;margin-bottom:7px;}
+.field input,.field textarea,.field select{width:100%;padding:11px 14px;border:2px solid #ddd;border-radius:8px;font-size:14px;font-family:'Inter',sans-serif;background:#fff;color:#0a0a0a;outline:none;transition:.2s;}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:#FF6A00;}
+.field textarea{min-height:80px;resize:vertical;}
+.fields-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px;margin-bottom:16px;}
+
+/* CTX PILLS */
+.ctx-pill{display:inline-block;padding:3px 12px;background:#e8f5e9;border:1px solid #a5d6a7;border-radius:20px;font-size:11px;color:#2e7d32;font-weight:600;margin:0 6px 12px 0;}
+
+/* BUTTONS */
+.btn-gen{display:inline-flex;align-items:center;gap:10px;padding:13px 28px;background:#FF6A00;color:#fff;border:none;border-radius:8px;font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:2px;cursor:pointer;transition:.2s;}
+.btn-gen:hover{background:#e05500;transform:translateY(-1px);}
+.btn-gen:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+.btn-gen .spin{width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:none;}
+.btn-gen.loading .spin{display:block;}
+.btn-next{margin-top:12px;padding:10px 22px;background:transparent;border:2px solid #FF6A00;border-radius:8px;color:#FF6A00;font-size:13px;font-weight:700;cursor:pointer;transition:.2s;display:none;}
+.btn-next:hover{background:#fff7f0;}
+.btn-copy{padding:5px 14px;background:transparent;border:1px solid #ddd;border-radius:5px;font-size:11px;cursor:pointer;color:#555;font-weight:600;transition:.2s;}
+.btn-copy:hover{border-color:#FF6A00;color:#FF6A00;}
+.btn-copy.copied{border-color:#2e7d32;color:#2e7d32;background:#e8f5e9;}
+.btn-dl{padding:11px 22px;background:#FF6A00;color:#fff;border:none;border-radius:8px;font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:2px;cursor:pointer;transition:.2s;}
+.btn-dl:hover{background:#e05500;}
+
+/* ERROR */
+.err-box{margin-top:12px;padding:12px 16px;background:#fff0f0;border:2px solid #ffcccc;border-radius:8px;color:#c62828;font-size:13px;line-height:1.5;display:none;}
+
+/* OUTPUT */
+.out-box{margin-top:20px;background:#fff;border:2px solid #eee;border-radius:10px;overflow:hidden;display:none;}
+.out-head{padding:10px 18px;background:#fff7f0;border-bottom:1px solid #eee;display:flex;align-items:center;justify-content:space-between;}
+.out-label{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#FF6A00;}
+.out-body{padding:18px 20px;font-size:13.5px;line-height:1.85;color:#1a1a1a;white-space:pre-wrap;max-height:460px;overflow-y:auto;}
+
+/* EBOOK DL */
+.ebook-dl{margin-top:16px;padding:20px;background:#fff7f0;border:2px solid #FF6A0044;border-radius:10px;display:none;}
+.ebook-dl-title{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:2px;color:#FF6A00;margin-bottom:6px;}
+.ebook-dl-desc{font-size:13px;color:#555;margin-bottom:14px;line-height:1.6;}
+
+/* COMPLETE */
+.complete-box{margin-top:20px;padding:22px;background:#f0fff4;border:2px solid #a5d6a7;border-radius:10px;display:none;}
+.complete-title{font-family:'Bebas Neue',sans-serif;font-size:24px;color:#2e7d32;margin-bottom:8px;}
+.complete-desc{font-size:13px;color:#333;line-height:1.7;margin-bottom:14px;}
+
+/* ECO */
+.eco-top{padding:32px 24px 20px;border-bottom:2px solid #eee;max-width:820px;margin:0 auto;}
+.eco-title{font-family:'Bebas Neue',sans-serif;font-size:36px;letter-spacing:2px;color:#0a0a0a;margin-bottom:8px;}
+.eco-desc{font-size:14px;color:#555;line-height:1.7;margin-bottom:16px;}
+.eco-ctx{padding:10px 14px;background:#fff;border:1px solid #ddd;border-radius:8px;font-size:12px;color:#333;margin-bottom:16px;}
+.eco-rail{display:flex;overflow-x:auto;border-bottom:2px solid #eee;background:#fafafa;}
+.eco-btn{padding:10px 14px;border:none;background:transparent;cursor:pointer;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#777;border-bottom:2px solid transparent;margin-bottom:-2px;white-space:nowrap;font-family:'Inter',sans-serif;}
+.eco-btn.active{color:#FF6A00;border-bottom-color:#FF6A00;}
+.eco-panels{padding:24px;max-width:820px;margin:0 auto;}
+.eco-panel{display:none;}.eco-panel.active{display:block;}
+.eco-panel-title{font-family:'Bebas Neue',sans-serif;font-size:26px;letter-spacing:2px;color:#0a0a0a;margin-bottom:4px;}
+.eco-panel-desc{font-size:13px;color:#666;margin-bottom:20px;}
+.eco-loading{display:none;align-items:center;gap:12px;padding:40px 0;}
+.eco-loading.show{display:flex;}
+.eco-spin{width:28px;height:28px;border:3px solid #eee;border-top-color:#FF6A00;border-radius:50%;animation:spin .8s linear infinite;}
+.eco-placeholder{padding:40px 0;text-align:center;color:#aaa;font-size:14px;}
+
+/* CARDS */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;}
+.cards-wide{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px;}
+.card{background:#fff;border:2px solid #eee;border-radius:10px;padding:18px;transition:.2s;}
+.card:hover{border-color:#FF6A0044;}
+.card-tag{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#FF6A00;margin-bottom:8px;}
+.card-title{font-size:14px;font-weight:600;color:#0a0a0a;margin-bottom:8px;line-height:1.35;}
+.card-body{font-size:12.5px;color:#333;line-height:1.75;}
+.card-fl{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#666;margin-bottom:3px;}
+.card-fv{font-size:12.5px;color:#1a1a1a;line-height:1.6;margin-bottom:8px;}
+.card-fv.em{color:#FF6A00;font-weight:600;}
+
+/* HOOKS */
+.hook-item{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;background:#fff;border:2px solid #eee;border-radius:8px;margin-bottom:8px;}
+.hook-num{font-family:'Bebas Neue',sans-serif;font-size:20px;color:#FF6A00;opacity:.25;min-width:28px;line-height:1;}
+.hook-txt{font-size:14px;color:#0a0a0a;line-height:1.5;font-weight:500;}
+
+/* PHRASES */
+.phrase-item{display:flex;gap:12px;align-items:flex-start;padding:14px 18px;background:#fff;border:2px solid #eee;border-radius:8px;margin-bottom:8px;}
+.phrase-q{font-family:'Bebas Neue',sans-serif;font-size:28px;color:#FF6A00;opacity:.2;line-height:1;}
+.phrase-t{font-size:14px;color:#0a0a0a;line-height:1.6;font-weight:500;}
+
+/* SCRIPTS */
+.script-card{background:#fff;border:2px solid #eee;border-radius:10px;overflow:hidden;margin-bottom:12px;}
+.script-head{padding:10px 16px;background:#fff7f0;border-bottom:1px solid #eee;display:flex;justify-content:space-between;align-items:center;}
+.script-title{font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#FF6A00;}
+.script-dur{font-size:11px;color:#888;font-style:italic;}
+.script-body{padding:16px;font-size:13px;color:#1a1a1a;line-height:1.85;white-space:pre-wrap;}
+
+/* CALENDAR */
+.cal-week{background:#fff;border:2px solid #eee;border-radius:10px;margin-bottom:14px;overflow:hidden;}
+.cal-week-head{padding:10px 16px;background:#fff7f0;border-bottom:1px solid #eee;display:flex;gap:10px;align-items:center;}
+.cal-wn{font-family:'Bebas Neue',sans-serif;font-size:20px;color:#FF6A00;}
+.cal-wt{font-size:13px;font-weight:600;color:#0a0a0a;}
+.cal-wp{margin-left:auto;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#888;}
+.cal-day{display:flex;gap:12px;padding:10px 16px;border-bottom:1px solid #f5f5f5;}
+.cal-day:last-child{border:none;}
+.cal-dn{font-size:11px;font-weight:700;color:#FF6A00;min-width:60px;padding-top:2px;}
+.cal-dc{flex:1;}
+.cal-type{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600;margin:0 4px 4px 0;}
+.t-reel{background:#fff3e0;color:#e65100;}
+.t-car{background:#e8f5e9;color:#2e7d32;}
+.t-hist{background:#e8eaf6;color:#3949ab;}
+.t-post{background:#f3e5f5;color:#7b1fa2;}
+.cal-dt{font-size:12.5px;color:#1a1a1a;line-height:1.6;}
+.cal-ds{font-size:11.5px;color:#666;margin-top:2px;}
+
+/* ADS */
+.ad-card{background:#fff;border:2px solid #eee;border-radius:10px;padding:20px;margin-bottom:12px;}
+.ad-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.ad-title{font-size:13px;font-weight:700;text-transform:uppercase;color:#0a0a0a;}
+.ad-star{padding:2px 10px;background:#FF6A00;color:#fff;border-radius:10px;font-size:10px;font-weight:700;}
+
+/* CAPTIONS */
+.caption{background:#fff;border-left:3px solid #FF6A00;border:2px solid #eee;border-radius:0 8px 8px 0;padding:14px 16px;margin-bottom:10px;font-size:13px;color:#1a1a1a;line-height:1.8;}
+.caption-n{font-size:9px;font-weight:700;letter-spacing:2px;color:#FF6A00;margin-bottom:6px;}
+
+/* POLEMIC */
+.pol-card{background:#fff;border:2px solid #eee;border-radius:10px;padding:18px;margin-bottom:10px;}
+.pol-h{font-size:14px;font-weight:600;color:#0a0a0a;margin-bottom:8px;line-height:1.4;}
+.pol-w{font-size:12px;color:#555;line-height:1.6;padding-top:8px;border-top:1px solid #f0f0f0;}
+
+/* RAW */
+.raw-out{background:#fff;border:2px solid #eee;border-radius:10px;padding:20px;font-size:13px;color:#1a1a1a;line-height:1.85;white-space:pre-wrap;}
+
+@media(max-width:640px){
+  .step-panels,.eco-top,.eco-panels{padding:20px 16px 60px;}
+  .panel-title,.eco-title{font-size:28px;}
+  .cards,.cards-wide{grid-template-columns:1fr;}
+  .fields-row{grid-template-columns:1fr 1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div style="display:flex;align-items:center;">
+    <span class="logo">EBOOK<b>MACHINE</b></span>
+    <span class="badge">PRO</span>
+  </div>
+  <div class="main-tabs" style="margin-left:auto;">
+    <button class="main-tab active" onclick="switchTab('machine',this)">⚡ Sistema</button>
+    <button class="main-tab" onclick="switchTab('eco',this)">🗂 Ecosistema</button>
+  </div>
+</div>
+
+<!-- STATUS BAR -->
+<div class="status-bar">✓ Sistema listo — IA integrada · Sin configuración necesaria</div>
+
+<!-- ══ TAB: MACHINE ══ -->
+<div class="tab active" id="tab-machine">
+
+  <!-- STEP RAIL -->
+  <div class="step-rail">
+    <button class="step-btn active" id="srail-0" onclick="goStep(0)">
+      <span class="step-num" id="snum-0">1</span> Nicho
+    </button>
+    <button class="step-btn" id="srail-1" onclick="goStep(1)">
+      <span class="step-num" id="snum-1">2</span> Ebook
+    </button>
+    <button class="step-btn" id="srail-2" onclick="goStep(2)">
+      <span class="step-num" id="snum-2">3</span> Landing
+    </button>
+    <button class="step-btn" id="srail-3" onclick="goStep(3)">
+      <span class="step-num" id="snum-3">4</span> Meta Ads
+    </button>
+    <button class="step-btn" id="srail-4" onclick="goStep(4)">
+      <span class="step-num" id="snum-4">5</span> Escalar
+    </button>
+  </div>
+
+  <div class="step-panels">
+
+    <!-- PASO 0: NICHO -->
+    <div class="step-panel active" id="panel-0">
+      <div class="panel-tag">Paso 1 de 5</div>
+      <div class="panel-title">NICHO Y PRODUCTO<br>GANADOR</div>
+      <div class="panel-desc">La IA detecta el subnicho con mayor potencial, menor saturación y máximo impulso de compra.</div>
+      <div class="field">
+        <label>Tema de interés (opcional)</label>
+        <input type="text" id="p0-interest" placeholder="Ej: crianza, finanzas, productividad… o dejá vacío">
+      </div>
+      <div class="field">
+        <label>Mercado objetivo</label>
+        <select id="p0-market">
+          <option>Latinoamérica (español)</option>
+          <option>Argentina específicamente</option>
+          <option>México</option>
+          <option>España</option>
+          <option>Global habla hispana</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Categoría preferida (opcional)</label>
+        <select id="p0-cat">
+          <option value="">La IA elige la mejor oportunidad</option>
+          <option>Maternidad y familia</option>
+          <option>Productividad y organización</option>
+          <option>Salud y bienestar</option>
+          <option>Negocios y emprendimiento</option>
+          <option>Relaciones y autoestima</option>
+          <option>Finanzas personales</option>
+          <option>Educación y aprendizaje</option>
+        </select>
+      </div>
+      <button class="btn-gen" id="btn-0" onclick="runStep(0)">
+        <div class="spin"></div>
+        <span>ANALIZAR MERCADO CON IA</span>
+      </button>
+      <div class="err-box" id="err-0"></div>
+      <div class="out-box" id="out-0">
+        <div class="out-head">
+          <span class="out-label">Nicho Ganador Detectado</span>
+          <button class="btn-copy" onclick="copyOut(0,this)">Copiar</button>
+        </div>
+        <div class="out-body" id="ob-0"></div>
+      </div>
+      <button class="btn-next" id="next-0" onclick="goStep(1)">CREAR EL EBOOK →</button>
+    </div>
+
+    <!-- PASO 1: EBOOK -->
+    <div class="step-panel" id="panel-1">
+      <div class="panel-tag">Paso 2 de 5</div>
+      <div class="panel-title">CREAR EL EBOOK<br>COMPLETO</div>
+      <div class="panel-desc">La IA escribe el ebook completo (mínimo 30 páginas) y genera un HTML descargable con diseño editorial premium.</div>
+      <div id="ctx-1"></div>
+      <div class="field">
+        <label>Ajuste al ebook (opcional)</label>
+        <textarea id="p1-adj" placeholder="Dejá vacío para usar exactamente el nicho detectado…"></textarea>
+      </div>
+      <div class="field">
+        <label>Tono del contenido</label>
+        <select id="p1-tone">
+          <option>Cálido, cercano y humano</option>
+          <option>Directo y práctico</option>
+          <option>Técnico y experto</option>
+          <option>Motivacional</option>
+        </select>
+      </div>
+      <button class="btn-gen" id="btn-1" onclick="runStep(1)">
+        <div class="spin"></div>
+        <span>CREAR EBOOK COMPLETO CON IA</span>
+      </button>
+      <div class="err-box" id="err-1"></div>
+      <div class="out-box" id="out-1">
+        <div class="out-head">
+          <span class="out-label">Ebook — Vista Previa</span>
+          <button class="btn-copy" onclick="copyOut(1,this)">Copiar</button>
+        </div>
+        <div class="out-body" id="ob-1"></div>
+      </div>
+      <div class="ebook-dl" id="ebook-dl">
+        <div class="ebook-dl-title">🎉 EBOOK HTML GENERADO</div>
+        <div class="ebook-dl-desc">Diseño editorial premium con portada, capítulos y bonos exclusivos. Descargá y vendé.</div>
+        <button class="btn-dl" onclick="downloadEbook()">⬇ DESCARGAR EBOOK HTML</button>
+      </div>
+      <button class="btn-next" id="next-1" onclick="goStep(2)">CREAR LANDING PAGE →</button>
+    </div>
+
+    <!-- PASO 2: LANDING -->
+    <div class="step-panel" id="panel-2">
+      <div class="panel-tag">Paso 3 de 5</div>
+      <div class="panel-title">COPY COMPLETO<br>LANDING PAGE</div>
+      <div class="panel-desc">Headline, dolores, beneficios, bonos, oferta y FAQs que eliminan objeciones antes de comprar.</div>
+      <div id="ctx-2"></div>
+      <div class="field">
+        <label>Ajuste de tono (opcional)</label>
+        <input type="text" id="p2-adj" placeholder="Ej: más agresivo, enfocado en mujeres…">
+      </div>
+      <div class="field">
+        <label>Precio del ebook (USD)</label>
+        <input type="number" id="p2-price" value="9">
+      </div>
+      <button class="btn-gen" id="btn-2" onclick="runStep(2)">
+        <div class="spin"></div>
+        <span>GENERAR COPY DE LANDING</span>
+      </button>
+      <div class="err-box" id="err-2"></div>
+      <div class="out-box" id="out-2">
+        <div class="out-head">
+          <span class="out-label">Copy Completo Landing Page</span>
+          <button class="btn-copy" onclick="copyOut(2,this)">Copiar</button>
+        </div>
+        <div class="out-body" id="ob-2"></div>
+      </div>
+      <button class="btn-next" id="next-2" onclick="goStep(3)">CREATIVOS META ADS →</button>
+    </div>
+
+    <!-- PASO 3: META ADS -->
+    <div class="step-panel" id="panel-3">
+      <div class="panel-tag">Paso 4 de 5</div>
+      <div class="panel-title">CREATIVOS PARA<br>META ADS</div>
+      <div class="panel-desc">10 hooks virales, 5 formatos y 3 conceptos completos de anuncios listos para testear.</div>
+      <div id="ctx-3"></div>
+      <div class="field">
+        <label>Presupuesto diario</label>
+        <select id="p3-bud">
+          <option>Bajo — menos de USD 20/día</option>
+          <option selected>Medio — USD 20-100/día</option>
+          <option>Alto — más de USD 100/día</option>
+        </select>
+      </div>
+      <button class="btn-gen" id="btn-3" onclick="runStep(3)">
+        <div class="spin"></div>
+        <span>GENERAR CREATIVOS CON IA</span>
+      </button>
+      <div class="err-box" id="err-3"></div>
+      <div class="out-box" id="out-3">
+        <div class="out-head">
+          <span class="out-label">Hooks y Creativos Meta Ads</span>
+          <button class="btn-copy" onclick="copyOut(3,this)">Copiar</button>
+        </div>
+        <div class="out-body" id="ob-3"></div>
+      </div>
+      <button class="btn-next" id="next-3" onclick="goStep(4)">PLAN DE ESCALA →</button>
+    </div>
+
+    <!-- PASO 4: ESCALAR -->
+    <div class="step-panel" id="panel-4">
+      <div class="panel-tag">Paso 5 de 5</div>
+      <div class="panel-title">ESCALAR EN<br>META ADS</div>
+      <div class="panel-desc">Ingresá tus métricas y la IA da el plan de escala exacto. Si no tenés métricas, dejá todo en 0.</div>
+      <div id="ctx-4"></div>
+      <div class="fields-row">
+        <div class="field"><label>Precio ebook ($)</label><input type="number" id="m-precio" placeholder="9"></div>
+        <div class="field"><label>CPM ($)</label><input type="number" id="m-cpm" placeholder="8.50" step=".01"></div>
+        <div class="field"><label>CTR (%)</label><input type="number" id="m-ctr" placeholder="2.3" step=".1"></div>
+        <div class="field"><label>CPC ($)</label><input type="number" id="m-cpc" placeholder="0.37" step=".01"></div>
+        <div class="field"><label>Conv. Landing (%)</label><input type="number" id="m-conv" placeholder="4.2" step=".1"></div>
+        <div class="field"><label>CPA ($)</label><input type="number" id="m-cpa" placeholder="2.10" step=".01"></div>
+        <div class="field"><label>ROAS</label><input type="number" id="m-roas" placeholder="4.7" step=".1"></div>
+        <div class="field"><label>Presupuesto/día ($)</label><input type="number" id="m-bud" placeholder="50"></div>
+      </div>
+      <button class="btn-gen" id="btn-4" onclick="runStep(4)">
+        <div class="spin"></div>
+        <span>CREAR PLAN DE ESCALA</span>
+      </button>
+      <div class="err-box" id="err-4"></div>
+      <div class="out-box" id="out-4">
+        <div class="out-head">
+          <span class="out-label">Plan Completo de Escala</span>
+          <button class="btn-copy" onclick="copyOut(4,this)">Copiar</button>
+        </div>
+        <div class="out-body" id="ob-4"></div>
+      </div>
+      <div class="complete-box" id="complete-box">
+        <div class="complete-title">✅ SISTEMA COMPLETO GENERADO</div>
+        <div class="complete-desc">Tenés el nicho, ebook HTML, landing, creativos y plan de escala. Ahora generá el ecosistema de contenido completo.</div>
+        <button class="btn-gen" onclick="switchTab('eco',null);buildEco()">IR AL ECOSISTEMA →</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══ TAB: ECO ══ -->
+<div class="tab" id="tab-eco">
+
+  <div class="eco-top">
+    <div class="panel-tag">Ecosistema de Contenido</div>
+    <div class="eco-title">CONTENIDO COMPLETO DE MARCA</div>
+    <div class="eco-desc">30 reels, 20 carruseles, guiones UGC, calendario, Meta Ads, frases de marca y estrategia — todo con IA adaptado a tu nicho y ebook.</div>
+    <div class="eco-ctx" id="eco-ctx">Completá los pasos 1 y 2 primero para que el ecosistema use tu nicho y ebook exacto.</div>
+    <button class="btn-gen" id="btn-eco" onclick="buildEco()">
+      <div class="spin"></div>
+      <span>GENERAR ECOSISTEMA COMPLETO</span>
+    </button>
+    <div class="err-box" id="err-eco" style="margin-top:12px;"></div>
+  </div>
+
+  <div class="eco-rail">
+    <button class="eco-btn active" onclick="goEco('reels',this)">Reels</button>
+    <button class="eco-btn" onclick="goEco('carruseles',this)">Carruseles</button>
+    <button class="eco-btn" onclick="goEco('hooks',this)">Hooks</button>
+    <button class="eco-btn" onclick="goEco('ugc',this)">UGC</button>
+    <button class="eco-btn" onclick="goEco('captions',this)">Captions</button>
+    <button class="eco-btn" onclick="goEco('ads',this)">Meta Ads</button>
+    <button class="eco-btn" onclick="goEco('cal',this)">Calendario</button>
+    <button class="eco-btn" onclick="goEco('hist',this)">Historias</button>
+    <button class="eco-btn" onclick="goEco('seq',this)">Secuencias</button>
+    <button class="eco-btn" onclick="goEco('bio',this)">Bio</button>
+    <button class="eco-btn" onclick="goEco('frases',this)">Frases</button>
+    <button class="eco-btn" onclick="goEco('pol',this)">Polémica</button>
+    <button class="eco-btn" onclick="goEco('strat',this)">Estrategia</button>
+    <button class="eco-btn" onclick="goEco('v100',this)">100 Ventas</button>
+  </div>
+
+  <div class="eco-panels">
+    <div class="eco-panel active" id="ep-reels"><div class="eco-panel-title">30 REELS VIRALES</div><div class="eco-panel-desc">Hook + desarrollo + visual + CTA.</div><div class="eco-loading" id="el-reels"><div class="eco-spin"></div><span>Generando reels virales…</span></div><div id="ec-reels"><div class="eco-placeholder">Presioná GENERAR ECOSISTEMA para ver el contenido.</div></div></div>
+    <div class="eco-panel" id="ep-carruseles"><div class="eco-panel-title">20 CARRUSELES</div><div class="eco-panel-desc">Título fuerte + estructura slide por slide + CTA.</div><div class="eco-loading" id="el-carruseles"><div class="eco-spin"></div><span>Generando carruseles…</span></div><div id="ec-carruseles"><div class="eco-placeholder">Presioná GENERAR ECOSISTEMA para ver el contenido.</div></div></div>
+    <div class="eco-panel" id="ep-hooks"><div class="eco-panel-title">30 HOOKS EMOCIONALES</div><div class="eco-panel-desc">Para reels, carruseles, stories y ads.</div><div class="eco-loading" id="el-hooks"><div class="eco-spin"></div><span>Generando hooks…</span></div><div id="ec-hooks"><div class="eco-placeholder">Presioná GENERAR ECOSISTEMA para ver el contenido.</div></div></div>
+    <div class="eco-panel" id="ep-ugc"><div class="eco-panel-title">15 GUIONES UGC</div><div class="eco-panel-desc">Listos para grabar, sin producción.</div><div class="eco-loading" id="el-ugc"><div class="eco-spin"></div><span>Generando guiones…</span></div><div id="ec-ugc"><div class="eco-placeholder">Presioná GENERAR ECOSISTEMA para ver el contenido.</div></div></div>
+    <div class="eco-panel" id="ep-captions"><div class="eco-panel-title">20 CAPTIONS CON CTA</div><div class="eco-panel-desc">Pies de foto emocionales listos para copiar.</div><div class="eco-loading" id="el-captions"><div class="eco-spin"></div><span>Generando captions…</span></div><div id="ec-captions"><div class="eco-placeholder">Presioná GENERAR ECOSISTEMA para ver el contenido.</div></div></div>
+    <div class="eco-panel" id="ep-ads"><div class="eco-panel-title">10 ANUNCIOS META ADS</div><div class="eco-panel-desc">Hook + desarrollo + CTA + formato.</div><div class="eco-loading" id="el-ads"><div class="eco-spin"></div><span>Generando anuncios…</span></div><div id="ec-ads"><div class="eco-placeholder">Presioná GENERAR ECOSISTEMA para ver el contenido.</div></div></div>
+    <div class="eco-panel" id="ep-cal"><div class="eco-panel-title">CALENDARIO 30 DÍAS</div><div class="eco-panel-desc">4 semanas de contenido planificado.</div><div class="eco-loading" id="el-cal"><div class="eco-spin"></div><span>Generando calendario…</span></div><div id="ec-cal"><div class="eco-placeholder">Presioná GENERAR ECOSISTEMA para ver el contenido.</div></div></div>
+    <div class="eco-panel" id="ep-hist"><div class="eco-panel-title">IDEAS PARA HISTORIAS</div><div class="eco-panel-desc">Interacción, confianza y ventas desde stories.</div><div class="eco-loading" id="el-hist"><div class="eco-spin"></div><span>Generando historias…</span></div><div id="ec-hist"><div class="eco-placeholder">Presioná GENERAR ECOSISTEMA para ver el contenido.</div></div></div>
+    <div class="eco-panel" id="ep-seq"><div class="eco-panel-title">10 SECUENCIAS DE VENTA</div><div class="eco-panel-desc">Historias para vender el ebook paso a paso.</div><div class="eco-loading" id="el-seq"><div class="eco-spin"></div><span>Generando secuencias…</span></div><div id="ec-seq"><div class="eco-placeholder">Presioná GENERAR ECOSISTEMA para ver el contenido.</div></div></div>
+    <div class="eco-panel" id="ep-bio"><div class="eco-panel-title">BIO Y DESTACADAS</div><div class="eco-panel-desc">Bio optimizada + ideas para highlights.</div><div class="eco-loading" id="el-bio"><div class="eco-spin"></div><span>Generando bio…</span></div><div id="ec-bio"><div class="eco-placeholder">Presioná GENERAR ECOSISTEMA para ver el contenido.</div></div></div>
+    <div class="eco-panel" id="ep-frases"><div class="eco-panel-title">20 FRASES DE MARCA</div><div class="eco-panel-desc">Frases emocionales que definen la voz de la marca.</div><div class="eco-loading" id="el-frases"><div class="eco-spin"></div><span>Generando frases…</span></div><div id="ec-frases"><div class="eco-placeholder">Presioná GENERAR ECOSISTEMA para ver el contenido.</div></div></div>
+    <div class="eco-panel" id="ep-pol"><div class="eco-panel-title">CONTENIDO POLÉMICO</div><div class="eco-panel-desc">Posts de opinión para generar debate y comentarios.</div><div class="eco-loading" id="el-pol"><div class="eco-spin"></div><span>Generando contenido…</span></div><div id="ec-pol"><div class="eco-placeholder">Presioná GENERAR ECOSISTEMA para ver el contenido.</div></div></div>
+    <div class="eco-panel" id="ep-strat"><div class="eco-panel-title">ESTRATEGIA ORGÁNICA</div><div class="eco-panel-desc">Plan de crecimiento para Instagram y TikTok — 90 días.</div><div class="eco-loading" id="el-strat"><div class="eco-spin"></div><span>Generando estrategia…</span></div><div id="ec-strat"><div class="eco-placeholder">Presioná GENERAR ECOSISTEMA para ver el contenido.</div></div></div>
+    <div class="eco-panel" id="ep-v100"><div class="eco-panel-title">PRIMERAS 100 VENTAS</div><div class="eco-panel-desc">Estrategia de validación rápida paso a paso.</div><div class="eco-loading" id="el-v100"><div class="eco-spin"></div><span>Generando estrategia…</span></div><div id="ec-v100"><div class="eco-placeholder">Presioná GENERAR ECOSISTEMA para ver el contenido.</div></div></div>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+const outs = ['','','','',''];
+let ebookHtmlContent = '';
+let currentStep = 0;
+
+// ═══════════════════════════════════════
+// CLAUDE API
+// ═══════════════════════════════════════
+async function callAI(prompt, maxTok) {
+  maxTok = Math.min(maxTok || 4000, 4000);
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-6',
+      max_tokens: maxTok,
+      system: 'Sos un experto en marketing digital e infoproductos para LATAM. Respondés en español argentino, directo y sin relleno. Sin frases genéricas. Priorizás valor práctico real.',
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+  if (!res.ok) {
+    const e = await res.json().catch(() => ({}));
+    throw new Error(e?.error?.message || 'Error de conexión ' + res.status);
+  }
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  const text = (data.content || []).map(b => b.text || '').join('');
+  if (!text) throw new Error('Sin respuesta. Intentá de nuevo.');
+  return text;
+}
+
+// ═══════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.main-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  else document.querySelectorAll('.main-tab').forEach((b,i) => { if ((name==='machine'&&i===0)||(name==='eco'&&i===1)) b.classList.add('active'); });
+}
+
+function goStep(n) {
+  document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.step-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + n).classList.add('active');
+  document.getElementById('srail-' + n).classList.add('active');
+  currentStep = n;
+  // Context pills
+  for (let i = 1; i <= 4; i++) {
+    const el = document.getElementById('ctx-' + i);
+    if (!el) continue;
+    el.innerHTML = '';
+    if (outs[0] && i >= 1) el.innerHTML += '<span class="ctx-pill">✓ Nicho Paso 1</span>';
+    if (outs[1] && i >= 2) el.innerHTML += '<span class="ctx-pill">✓ Ebook Paso 2</span>';
+    if (outs[2] && i >= 3) el.innerHTML += '<span class="ctx-pill">✓ Landing Paso 3</span>';
+  }
+}
+
+function goEco(id, btn) {
+  document.querySelectorAll('.eco-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.eco-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('ep-' + id).classList.add('active');
+  if (btn) btn.classList.add('active');
+}
+
+// ═══════════════════════════════════════
+// PROMPTS
+// ═══════════════════════════════════════
+function getPrompt(step) {
+  const interest = document.getElementById('p0-interest').value || '';
+  const market   = document.getElementById('p0-market').value || 'Latinoamérica';
+  const cat      = document.getElementById('p0-cat').value || '';
+  const p1adj    = document.getElementById('p1-adj').value || '';
+  const p1tone   = document.getElementById('p1-tone').value || 'Cálido';
+  const p2adj    = document.getElementById('p2-adj').value || '';
+  const p2price  = document.getElementById('p2-price').value || '9';
+  const p3bud    = document.getElementById('p3-bud').value || 'Medio';
+  const precio   = document.getElementById('m-precio').value || '0';
+  const cpm      = document.getElementById('m-cpm').value || '0';
+  const ctr      = document.getElementById('m-ctr').value || '0';
+  const cpc      = document.getElementById('m-cpc').value || '0';
+  const conv     = document.getElementById('m-conv').value || '0';
+  const cpa      = document.getElementById('m-cpa').value || '0';
+  const roas     = document.getElementById('m-roas').value || '0';
+  const bud      = document.getElementById('m-bud').value || '0';
+  const c0 = outs[0] ? '\n\nNICHO DETECTADO:\n' + outs[0].substring(0,1500) : '';
+  const c1 = outs[1] ? '\n\nEBOOK:\n' + outs[1].substring(0,1500) : '';
+  const c2 = outs[2] ? '\n\nLANDING:\n' + outs[2].substring(0,800) : '';
+  const prompts = [
+    `Investigador de mercado especializado en ebooks LATAM.\nMercado: ${market}\n${interest?'Interés: '+interest:''}\n${cat?'Categoría: '+cat:''}\n\n1. NICHO GANADOR — subnicho ultra específico\n2. PROBLEMA URGENTE que quiere resolver\n3. EBOOK EXACTO — título completo, subtítulo, precio ideal USD\n4. AVATAR — quién lo compra, edad, dolores, situación\n5. POR QUÉ GANA sobre lo existente\n6. VALIDACIÓN — señales de demanda real`,
+    `Escritor experto en ebooks digitales.${c0}\n${p1adj?'Ajuste: '+p1adj:''}\nTono: ${p1tone}\n\n1. TÍTULO Y SUBTÍTULO definitivos\n2. INTRODUCCIÓN — 3 párrafos que enganchen\n3. ÍNDICE COMPLETO con subcapítulos\n4. DESARROLLO de cada capítulo — práctico, con ejemplos y pasos accionables\n5. CONSEJO EXPERTO en cada capítulo\n6. EJERCICIO PRÁCTICO al final de cada capítulo\n7. 3 BONOS EXCLUSIVOS con descripción completa\n8. CONCLUSIÓN PODEROSA\n9. SOBRE EL AUTOR — 1 párrafo`,
+    `Copywriter experto en venta de ebooks.${c0}${c1}\nPrecio: USD ${p2price}${p2adj?'\nAjuste: '+p2adj:''}\n\n1. HEADLINE PRINCIPAL irresistible\n2. SUBHEADLINE\n3. 5 DOLORES DEL CLIENTE\n4. 6 RESULTADOS CONCRETOS\n5. PRESENTACIÓN DEL EBOOK\n6. LO QUE INCLUYE — bullets de valor\n7. 5 BONOS con nombre, descripción y valor percibido\n8. OFERTA — valor tachado vs USD ${p2price}\n9. GARANTÍA 30 días\n10. 5 FAQs que eliminan objeciones\n11. CTA FINAL`,
+    `Director creativo Meta Ads para infoproductos.${c0}${c1}\nPresupuesto: ${p3bud}\n\n1. 10 HOOKS VIRALES con variaciones de emoción\n2. VISUAL para cada hook\n3. 5 FORMATOS (UGC, POV, texto, antes/después, testimonio)\n4. 3 CONCEPTOS COMPLETOS — hook + desarrollo + CTA + formato\n5. CUÁL TESTEAR PRIMERO y por qué`,
+    `Media buyer senior de infoproductos.${c0}${c2}\nMétricas: Precio $${precio} | CPM $${cpm} | CTR ${ctr}% | CPC $${cpc} | Conv ${conv}% | CPA $${cpa} | ROAS ${roas}x | Budget $${bud}/día\n${Number(precio)===0?'Sin métricas aún — plan de lanzamiento desde cero.':''}\n\n1. DIAGNÓSTICO — cuello de botella\n2. BENCHMARKS por métrica\n3. PLAN DE ESCALA paso a paso\n4. MÉTRICAS PRIORITARIAS\n5. UPSELL RECOMENDADO\n6. 5 AUDIENCIAS NUEVAS\n7. RETARGETING`
+  ];
+  return prompts[step];
+}
+
+// ═══════════════════════════════════════
+// RUN STEP
+// ═══════════════════════════════════════
+async function runStep(s) {
+  const btn = document.getElementById('btn-' + s);
+  const err = document.getElementById('err-' + s);
+  const box = document.getElementById('out-' + s);
+  const body = document.getElementById('ob-' + s);
+  const nxt = document.getElementById('next-' + s);
+
+  btn.classList.add('loading'); btn.disabled = true;
+  err.style.display = 'none'; box.style.display = 'none';
+  if (nxt) nxt.style.display = 'none';
+  if (s === 1) document.getElementById('ebook-dl').style.display = 'none';
+  if (s === 4) document.getElementById('complete-box').style.display = 'none';
+
+  try {
+    const text = await callAI(getPrompt(s), s === 1 ? 4000 : 3000);
+    outs[s] = text;
+    body.textContent = text;
+    box.style.display = 'block';
+    // Mark done
+    const snum = document.getElementById('snum-' + s);
+    snum.textContent = '✓';
+    document.getElementById('srail-' + s).classList.add('done');
+    if (nxt) nxt.style.display = 'block';
+    if (s === 1) { ebookHtmlContent = buildEbookHtml(text); document.getElementById('ebook-dl').style.display = 'block'; }
+    if (s === 4) document.getElementById('complete-box').style.display = 'block';
+    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  } catch(e) {
+    err.textContent = '⚠ ' + e.message;
+    err.style.display = 'block';
+  } finally {
+    btn.classList.remove('loading'); btn.disabled = false;
+  }
+}
+
+// ═══════════════════════════════════════
+// COPY
+// ═══════════════════════════════════════
+function copyOut(s, btn) {
+  if (!outs[s]) return;
+  navigator.clipboard.writeText(outs[s]).then(() => {
+    btn.textContent = '✓ Copiado'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copiar'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+// ═══════════════════════════════════════
+// EBOOK HTML
+// ═══════════════════════════════════════
+function buildEbookHtml(text) {
+  const tm = text.match(/título[:\s*]+([^\n]+)/i);
+  const title = tm ? tm[1].replace(/[*#]/g,'').trim() : 'Mi Ebook Digital';
+  const sm = text.match(/subtítulo[:\s*]+([^\n]+)/i);
+  const subtitle = sm ? sm[1].replace(/[*#]/g,'').trim() : 'La guía completa';
+  const body = text.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/^#+\s*/gm,'').replace(/\n\n+/g,'</p><p>').replace(/\n/g,'<br>');
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>*{margin:0;padding:0;box-sizing:border-box;}body{background:#faf8f5;color:#1a1a1a;font-family:'Inter',sans-serif;font-weight:300;line-height:1.75;}
+.cover{min-height:100vh;background:linear-gradient(135deg,#1a0800,#3d1800);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 40px;text-align:center;}
+h1{font-family:'Playfair Display',serif;font-size:clamp(34px,6vw,68px);color:#fff;line-height:1.1;margin-bottom:16px;}
+.div{width:48px;height:2px;background:#FF6A00;margin:0 auto 18px;border-radius:2px;}
+.sub{font-size:clamp(14px,2vw,18px);color:rgba(255,255,255,.55);max-width:540px;margin:0 auto 36px;font-weight:300;}
+.btn{display:inline-block;padding:13px 32px;background:#FF6A00;color:#000;border-radius:8px;font-weight:700;text-decoration:none;letter-spacing:1px;}
+main{max-width:700px;margin:0 auto;padding:60px 40px 80px;}
+h2{font-family:'Playfair Display',serif;font-size:30px;color:#1a1a1a;margin:52px 0 18px;line-height:1.2;}
+p{font-size:15px;color:#333;margin-bottom:16px;}strong{color:#0a0a0a;font-weight:600;}
+.bonus{background:linear-gradient(135deg,#1a0800,#3d1800);padding:52px 40px;margin:52px -40px;}
+.bonus h2{color:#fff;text-align:center;}
+.bcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:24px;}
+.bc{background:rgba(255,255,255,.06);border:1px solid rgba(255,106,0,.25);border-radius:10px;padding:18px;}
+.bc h4{color:#fff;font-size:15px;margin-bottom:8px;}.bc p{font-size:13px;color:rgba(255,255,255,.5);}
+.bcv{margin-top:10px;font-size:11px;color:rgba(255,160,80,.7);font-weight:500;}
+.fcta{background:#FF6A00;padding:52px 40px;margin:52px -40px;text-align:center;}
+.fcta h2{color:#fff;}.fcta p{color:rgba(255,255,255,.8);margin-bottom:20px;}
+.fcta a{display:inline-block;padding:12px 28px;background:#fff;color:#FF6A00;border-radius:8px;font-weight:700;text-decoration:none;}
+@media(max-width:600px){main,.bonus,.fcta{padding-inline:20px;}.bcards{grid-template-columns:1fr;}}
+</style></head><body>
+<div class="cover"><div style="font-size:11px;letter-spacing:3px;text-transform:uppercase;color:rgba(255,160,80,.7);margin-bottom:16px">Ebook Digital · Edición Premium</div>
+<h1>${title}</h1><div class="div"></div><p class="sub">${subtitle}</p><a class="btn" href="#main">COMENZAR →</a></div>
+<main id="main"><p>${body}</p>
+<div class="bonus"><h2>🎁 Bonos Exclusivos</h2>
+<div class="bcards">
+<div class="bc"><h4>Bono 01 — Checklist de Implementación</h4><p>Lista paso a paso para empezar desde el día 1.</p><div class="bcv">Valor USD 15 — GRATIS</div></div>
+<div class="bc"><h4>Bono 02 — Plan de Acción 7 Días</h4><p>Planificador diario para implementar todo esta semana.</p><div class="bcv">Valor USD 12 — GRATIS</div></div>
+<div class="bc"><h4>Bono 03 — Guía de Errores Frecuentes</h4><p>Los 10 errores más comunes y cómo evitarlos.</p><div class="bcv">Valor USD 10 — GRATIS</div></div>
+</div></div>
+<h2>El Próximo Paso es Tuyo</h2>
+<p>Llegaste al final. Tenés el conocimiento y las herramientas. Lo único que falta sos vos tomando acción hoy.</p>
+<p>No esperes el momento perfecto — existe el momento en que decidís empezar.</p>
+</main>
+<div class="fcta"><h2>¿Listo para el siguiente nivel?</h2><p>Aplicá lo aprendido y compartí este ebook.</p><a href="#main">VOLVER AL INICIO ↑</a></div>
+</body></html>`;
+}
+
+function downloadEbook() {
+  if (!ebookHtmlContent) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([ebookHtmlContent], {type:'text/html'}));
+  a.download = 'ebook-premium.html'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+// ═══════════════════════════════════════
+// ECO PROMPTS
+// ═══════════════════════════════════════
+function getEcoPrompt(id) {
+  const base = 'NICHO:\n' + (outs[0] ? outs[0].substring(0,800) : 'Ebook de productividad para emprendedores LATAM') + '\nEBOOK:\n' + (outs[1] ? outs[1].substring(0,800) : 'Sistema para lanzar negocio digital en 30 días') + '\n\n';
+  const map = {
+    reels: base+'Creá 30 reels virales para Instagram/TikTok.\nFormato EXACTO:\nREEL 01\nHOOK: [frase]\nDESARROLLO: [qué contar]\nVISUAL: [qué mostrar]\nCTA: [acción]',
+    carruseles: base+'Creá 20 carruseles compartibles.\nFormato:\nCARRUSEL 01\nTÍTULO: [título]\nESTRUCTURA: [slide 1... 2... etc]\nCTA: [final]',
+    hooks: base+'Creá 30 hooks emocionales virales.\nFormato: numerados 1-30, una frase por línea entre comillas.',
+    ugc: base+'Creá 15 guiones UGC.\nFormato:\nUGC 01 — "[Nombre]"\nDURACIÓN: X seg\n[Guión completo]\nCTA: [acción]',
+    captions: base+'Creá 20 captions emocionales con CTA. Numerados 01-20. 3-5 oraciones + CTA.',
+    ads: base+'Creá 10 anuncios Meta Ads.\nFormato:\nANUNCIO 01 — "[Nombre]"\nHOOK: [apertura]\nDESARROLLO: [cuerpo]\nCTA: [acción]\nFORMATO: [tipo]',
+    cal: base+'Calendario 30 días, 4 semanas.\nS1: Identificación | S2: Educación | S3: Prueba Social | S4: Conversión\nPor día: DÍA N — [tipo] — [contenido]',
+    hist: base+'Ideas para historias en 3 categorías de 8:\n1. INTERACCIÓN (stickers/encuestas)\n2. CONFIANZA (behind-the-scenes)\n3. VENTAS (CTA directo)',
+    seq: base+'10 secuencias de historias.\nFormato:\nSECUENCIA 01 — "[Nombre]"\nH1: [historia]\nH2: ...\nCTA final:',
+    bio: base+'1. BIO OPTIMIZADA instagram (150 chars, emojis, CTA)\n2. 3 variantes\n3. 9 HIGHLIGHTS con nombre + contenido',
+    frases: base+'20 frases emocionales de marca. Numeradas 1-20 entre comillas.',
+    pol: base+'10 ideas de contenido polémico.\n1. "[AFIRMACIÓN]"\nPor qué genera debate: [explicación]',
+    strat: base+'Estrategia 90 días Instagram + TikTok.\n1. Principio central\n2. Instagram semana a semana\n3. TikTok primeros 30 días\n4. Hashtags\n5. Lo que NO hacer',
+    v100: base+'Primeras 100 ventas.\nFASE 1 (días 1-7)\nFASE 2 (días 8-14)\nFASE 3 (días 15-21)\nFASE 4 (días 22-30)\nMétricas clave por fase'
+  };
+  return map[id] || base;
+}
+
+// ═══════════════════════════════════════
+// BUILD ECOSYSTEM
+// ═══════════════════════════════════════
+const ECO_IDS = ['reels','carruseles','hooks','ugc','captions','ads','cal','hist','seq','bio','frases','pol','strat','v100'];
+const ECO_TOKS = {reels:3500,carruseles:3000,hooks:2000,ugc:3500,captions:2500,ads:3000,cal:3000,hist:2500,seq:2500,bio:2000,frases:1500,pol:2000,strat:2500,v100:2500};
+
+async function buildEco() {
+  const btn = document.getElementById('btn-eco');
+  const err = document.getElementById('err-eco');
+  btn.classList.add('loading'); btn.disabled = true;
+  err.style.display = 'none';
+
+  // Update context
+  const ctx = document.getElementById('eco-ctx');
+  if (outs[0]) ctx.textContent = '✓ Contexto cargado: ' + outs[0].substring(0,150) + '…';
+
+  for (const id of ECO_IDS) {
+    const el = document.getElementById('el-' + id);
+    const ce = document.getElementById('ec-' + id);
+    el.classList.add('show'); ce.innerHTML = '';
+    try {
+      const text = await callAI(getEcoPrompt(id), ECO_TOKS[id]);
+      el.classList.remove('show');
+      ce.innerHTML = renderEco(id, text);
+    } catch(e) {
+      el.classList.remove('show');
+      ce.innerHTML = '<div style="padding:14px;background:#fff0f0;border:1px solid #ffcccc;border-radius:8px;color:#c62828;font-size:13px;">Error: ' + e.message + '</div>';
+    }
+  }
+
+  btn.classList.remove('loading'); btn.disabled = false;
+}
+
+// ═══════════════════════════════════════
+// ECO RENDERERS
+// ═══════════════════════════════════════
+function clean(s) { return (s||'').replace(/\*\*/g,'').replace(/\*/g,'').trim(); }
+
+function renderEco(id, text) {
+  try {
+    if (id === 'reels') return renderReels(text);
+    if (id === 'carruseles') return renderCarruseles(text);
+    if (id === 'hooks') return renderHooks(text);
+    if (id === 'ugc') return renderUGC(text);
+    if (id === 'captions') return renderCaptions(text);
+    if (id === 'ads') return renderAds(text);
+    if (id === 'cal') return renderCal(text);
+    if (id === 'frases') return renderFrases(text);
+    if (id === 'pol') return renderPol(text);
+    return renderRaw(text);
+  } catch(e) { return renderRaw(text); }
+}
+
+function renderRaw(text) {
+  return '<div class="raw-out">' + text.replace(/\*\*/g,'').replace(/\*/g,'') + '</div>';
+}
+
+function renderReels(text) {
+  const blocks = text.split(/\n(?=REEL\s*\d+)/i).filter(b => b.match(/reel\s*\d+/i) && b.length > 30);
+  if (blocks.length < 3) return renderRaw(text);
+  return '<div class="cards">' + blocks.map((b,i) => {
+    const hm = b.match(/hook[:\s]+([^\n]+)/i);
+    const dm = b.match(/desarrollo[:\s]+([^\n]+)/i);
+    const vm = b.match(/visual[:\s]+([^\n]+)/i);
+    const cm = b.match(/cta[:\s]+([^\n]+)/i);
+    return `<div class="card">
+      <div class="card-tag">REEL ${String(i+1).padStart(2,'0')}</div>
+      ${hm?`<div class="card-fl">Hook</div><div class="card-fv em">${clean(hm[1])}</div>`:''}
+      ${dm?`<div class="card-fl">Desarrollo</div><div class="card-fv">${clean(dm[1])}</div>`:''}
+      ${vm?`<div class="card-fl">Visual</div><div class="card-fv">${clean(vm[1])}</div>`:''}
+      ${cm?`<div class="card-fl">CTA</div><div class="card-fv em">${clean(cm[1])}</div>`:''}
+    </div>`;
+  }).join('') + '</div>';
+}
+
+function renderCarruseles(text) {
+  const blocks = text.split(/\n(?=CARRUSEL\s*\d+)/i).filter(b => b.match(/carrusel\s*\d+/i) && b.length > 30);
+  if (blocks.length < 3) return renderRaw(text);
+  return '<div class="cards-wide">' + blocks.map((b,i) => {
+    const tm = b.match(/título[:\s]+([^\n]+)/i) || b.match(/"([^"]{10,})"/);
+    const title = tm ? clean(tm[1]) : b.split('\n')[0].replace(/carrusel\s*\d+[\s:]*/i,'').replace(/[#*]/g,'').trim().substring(0,80);
+    const body = b.split('\n').slice(1).join('\n').replace(/[*#]/g,'').trim();
+    return `<div class="card"><div class="card-tag">CARRUSEL ${String(i+1).padStart(2,'0')}</div><div class="card-title">"${title}"</div><div class="card-body">${body.substring(0,380)}</div></div>`;
+  }).join('') + '</div>';
+}
+
+function renderHooks(text) {
+  const lines = text.split('\n').filter(l => l.trim() && l.match(/^\d{1,2}[\.\)]/));
+  const src = lines.length > 5 ? lines : text.split(/\n(?=\d{1,2}[\.\)\s])/).filter(l => l.trim().length > 10);
+  if (src.length < 5) return renderRaw(text);
+  return src.map((l,i) => {
+    const t = l.replace(/^\d+[\.\)\s]+/,'').replace(/[*"]/g,'').trim();
+    return `<div class="hook-item"><span class="hook-num">${String(i+1).padStart(2,'0')}</span><span class="hook-txt">${t}</span></div>`;
+  }).join('');
+}
+
+function renderUGC(text) {
+  const blocks = text.split(/\n(?=UGC\s*\d+)/i).filter(b => b.match(/ugc\s*\d+/i) && b.length > 40);
+  if (blocks.length < 3) return renderRaw(text);
+  return blocks.map((b,i) => {
+    const hd = b.split('\n')[0].replace(/ugc\s*\d+\s*[—–-]*/i,'').replace(/[*"#]/g,'').trim();
+    const dm = b.match(/(\d+\s*seg)/i);
+    const body = b.split('\n').slice(1).join('\n').replace(/[*#]/g,'').trim();
+    return `<div class="script-card"><div class="script-head"><span class="script-title">UGC ${String(i+1).padStart(2,'0')} — ${hd}</span>${dm?`<span class="script-dur">${dm[0]}</span>`:''}</div><div class="script-body">${body}</div></div>`;
+  }).join('');
+}
+
+function renderCaptions(text) {
+  const blocks = text.split(/\n(?=\d{1,2}[\.\)])/).filter(b => b.trim().length > 30);
+  if (blocks.length < 5) return renderRaw(text);
+  return blocks.map((b,i) => {
+    const t = b.replace(/^\d+[\.\)\s]+/,'').replace(/[*#]/g,'').trim();
+    return `<div class="caption"><div class="caption-n">CAPTION ${String(i+1).padStart(2,'0')}</div>${t}</div>`;
+  }).join('');
+}
+
+function renderAds(text) {
+  const blocks = text.split(/\n(?=ANUNCIO\s*\d+)/i).filter(b => b.match(/anuncio\s*\d+/i) && b.length > 30);
+  if (blocks.length < 3) return renderRaw(text);
+  return blocks.map((b,i) => {
+    const nm = b.match(/anuncio\s*\d+\s*[—–-]+\s*"?([^"\n]+)/i);
+    const name = nm ? clean(nm[1]) : 'Anuncio '+(i+1);
+    const hm = b.match(/hook[:\s]+([^\n]+)/i);
+    const dm = b.match(/desarrollo[:\s]+([^\n]+)/i);
+    const cm = b.match(/cta[:\s]+([^\n]+)/i);
+    const fm = b.match(/formato[:\s]+([^\n]+)/i);
+    return `<div class="ad-card"><div class="ad-head"><span class="ad-title">Anuncio ${String(i+1).padStart(2,'0')} — ${name}</span>${i===0?'<span class="ad-star">⭐ Primero</span>':''}</div>
+      ${hm?`<div class="card-fl">Hook</div><div class="card-fv em">${clean(hm[1])}</div>`:''}
+      ${dm?`<div class="card-fl">Desarrollo</div><div class="card-fv">${clean(dm[1])}</div>`:''}
+      ${cm?`<div class="card-fl">CTA</div><div class="card-fv em">${clean(cm[1])}</div>`:''}
+      ${fm?`<div class="card-fl">Formato</div><div class="card-fv">${clean(fm[1])}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function renderCal(text) {
+  const phases = ['Identificación','Educación','Prueba Social','Conversión'];
+  const weeks = text.split(/semana\s*\d+/i).filter(w => w.trim().length > 40);
+  if (weeks.length < 2) return renderRaw(text);
+  return weeks.map((w,wi) => {
+    const days = w.split(/\n(?=DÍA\s*\d+|LUN|MAR|MIÉ|JUE|VIE|SÁB|DOM)/i).filter(d => d.trim().length > 15);
+    const daysHtml = days.map(d => {
+      const dn = d.match(/^(DÍA\s*\d+|LUN[^\n]*|MAR[^\n]*|MIÉ[^\n]*|JUE[^\n]*|VIE[^\n]*|SÁB[^\n]*|DOM[^\n]*)/i);
+      const bd = d.replace(dn?dn[0]:'','').replace(/[*#]/g,'').trim();
+      const tr = /reel/i.test(d), tc = /carrusel/i.test(d), th = /histor/i.test(d), tp = /post/i.test(d);
+      return `<div class="cal-day"><div class="cal-dn">${dn?dn[0].toUpperCase().substring(0,8):''}</div><div class="cal-dc">${tr?'<span class="cal-type t-reel">REEL</span>':''}${tc?'<span class="cal-type t-car">CARRUSEL</span>':''}${th?'<span class="cal-type t-hist">HISTORIA</span>':''}${tp&&!tr&&!tc&&!th?'<span class="cal-type t-post">POST</span>':''}<div class="cal-dt">${bd.split('\n')[0]}</div>${bd.split('\n').slice(1).join(' ')?`<div class="cal-ds">${bd.split('\n').slice(1).join(' ').substring(0,100)}</div>`:''}</div></div>`;
+    }).join('');
+    return `<div class="cal-week"><div class="cal-week-head"><span class="cal-wn">S${wi+1}</span><span class="cal-wt">Semana ${wi+1}</span><span class="cal-wp">${phases[wi]||''}</span></div>${daysHtml}</div>`;
+  }).join('');
+}
+
+function renderFrases(text) {
+  const lines = text.split('\n').filter(l => l.trim() && l.match(/^\d{1,2}[\.\)]/));
+  const src = lines.length > 5 ? lines : text.split(/\n(?=\d{1,2}[\.\)\s])/).filter(l => l.trim().length > 10);
+  if (src.length < 5) return renderRaw(text);
+  return src.map(l => {
+    const t = l.replace(/^\d+[\.\)\s]+/,'').replace(/[*"]/g,'').trim();
+    return `<div class="phrase-item"><span class="phrase-q">"</span><span class="phrase-t">${t}</span></div>`;
+  }).join('');
+}
+
+function renderPol(text) {
+  const blocks = text.split(/\n(?=\d{1,2}[\.\)])/).filter(b => b.trim().length > 20);
+  if (blocks.length < 3) return renderRaw(text);
+  return blocks.map(b => {
+    const c = b.replace(/^\d+[\.\)\s]+/,'').replace(/\*/g,'');
+    const lines = c.split('\n');
+    const hook = lines[0].replace(/[*"]/g,'').trim();
+    const rest = lines.slice(1).join(' ').trim();
+    return `<div class="pol-card"><div class="pol-h">"${hook}"</div>${rest?`<div class="pol-w">${rest}</div>`:''}</div>`;
+  }).join('');
+}
+</script>
+</body>
+</html>
